@@ -1,0 +1,88 @@
+<%- include('partials/adminHeader') %>
+<h1 style="margin-bottom:1.25rem;">Gestion des événements</h1>
+
+<div class="form-box">
+  <h3 style="margin-bottom:1rem;"><%= editingEvent ? "Modifier l'événement" : "Créer un événement" %></h3>
+  <form action="<%= editingEvent ? '/admin/evenements/' + editingEvent._id + '/edit' : '/admin/evenements' %>" method="POST">
+    <div class="form-group">
+      <label>Titre</label>
+      <input type="text" name="titre" required value="<%= editingEvent ? editingEvent.titre : '' %>">
+    </div>
+    <div class="form-group">
+      <label>Description</label>
+      <textarea name="description" rows="3" required><%= editingEvent ? editingEvent.description : '' %></textarea>
+    </div>
+    <div class="form-group">
+      <label>Date et heure</label>
+      <input type="datetime-local" name="date" required value="<%= editingEvent ? new Date(editingEvent.date.getTime() - editingEvent.date.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '' %>">
+    </div>
+    <div class="form-group">
+      <label>Lieu</label>
+      <input type="text" name="lieu" required value="<%= editingEvent ? editingEvent.lieu : '' %>">
+    </div>
+    <div class="form-group">
+      <label>Capacité maximale</label>
+      <input type="number" name="capacite" min="1" required value="<%= editingEvent ? editingEvent.capacite : 50 %>">
+    </div>
+    <div class="form-group">
+      <label>Catégorie</label>
+      <input type="text" name="categorie" required placeholder="Ex: Sport, Soirée, Tech, Culture..." value="<%= editingEvent ? editingEvent.categorie : '' %>">
+    </div>
+    <% if (currentUser.role === 'admin') { %>
+      <div class="form-group">
+        <label>Association organisatrice</label>
+        <select name="association" required>
+          <% associations.forEach(assoc => { %>
+            <option value="<%= assoc._id %>" <%= editingEvent && String(editingEvent.association) === String(assoc._id) ? 'selected' : '' %>><%= assoc.nom %></option>
+          <% }) %>
+        </select>
+      </div>
+    <% } %>
+    <div class="form-group">
+      <label style="display:flex; align-items:center; gap:0.5rem;">
+        <input type="checkbox" name="publie" style="width:auto;" <%= !editingEvent || editingEvent.publie ? 'checked' : '' %>>
+        Publier cet événement (visible par les étudiants)
+      </label>
+    </div>
+    <button type="submit" class="btn"><%= editingEvent ? 'Enregistrer' : 'Créer' %></button>
+    <% if (editingEvent) { %>
+      <a href="/admin/evenements" class="btn btn-secondary">Annuler</a>
+    <% } %>
+  </form>
+</div>
+
+<table>
+  <thead>
+    <tr>
+      <th>Titre</th>
+      <th>Association</th>
+      <th>Date</th>
+      <th>Statut</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% events.forEach(event => { %>
+      <tr>
+        <td><strong><%= event.titre %></strong></td>
+        <td><%= event.association ? event.association.nom : 'N/A' %></td>
+        <td><%= new Date(event.date).toLocaleDateString('fr-FR') %></td>
+        <td>
+          <% if (event.publie) { %>
+            <span class="badge badge-success">Publié</span>
+          <% } else { %>
+            <span class="badge badge-warning">Brouillon</span>
+          <% } %>
+        </td>
+        <td class="actions">
+          <a href="/admin/evenements/<%= event._id %>/inscrits" class="btn btn-sm btn-secondary">Inscrits</a>
+          <a href="/admin/evenements/<%= event._id %>/edit" class="btn btn-sm">Modifier</a>
+          <form action="/admin/evenements/<%= event._id %>/delete" method="POST" style="display:inline;" onsubmit="return confirm('Supprimer cet événement ?');">
+            <button type="submit" class="btn btn-sm btn-danger">Supprimer</button>
+          </form>
+        </td>
+      </tr>
+    <% }) %>
+  </tbody>
+</table>
+<%- include('../partials/footer') %>

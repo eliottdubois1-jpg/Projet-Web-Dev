@@ -1,0 +1,31 @@
+<%- include('partials/adminHeader') %>
+<h1 style="margin-bottom:0.5rem;">Tableau de bord</h1>
+<p class="meta" style="margin-bottom:1.5rem;">
+  Connecté en tant que <strong><%= currentUser.prenom %> <%= currentUser.nom %></strong>
+  (<span class="badge"><%= currentUser.role %></span>)
+</p>
+
+<div class="grid">
+  <div class="card">
+    <p class="meta">Associations gérées</p>
+    <h2><%= stats.totalAssociations %></h2>
+    <a href="/admin/associations" class="btn btn-sm" style="margin-top:0.75rem;">Gérer</a>
+  </div>
+  <div class="card">
+    <p class="meta">Événements</p>
+    <h2><%= stats.totalEvents %></h2>
+    <a href="/admin/evenements" class="btn btn-sm" style="margin-top:0.75rem;">Gérer</a>
+  </div>
+  <div class="card">
+    <p class="meta">Inscriptions confirmées</p>
+    <h2><%= stats.totalRegistrations %></h2>
+  </div>
+  <% if (stats.totalUsers !== null) { %>
+    <div class="card">
+      <p class="meta">Utilisateurs inscrits</p>
+      <h2><%= stats.totalUsers %></h2>
+      <a href="/admin/utilisateurs" class="btn btn-sm" style="margin-top:0.75rem;">Gérer</a>
+    </div>
+  <% } %>
+</div>
+<%- include('../partials/footer') %>

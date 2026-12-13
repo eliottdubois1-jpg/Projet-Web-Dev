@@ -1,0 +1,48 @@
+import { Router } from 'express';
+import {
+  getDashboard,
+  listAssociations,
+  createAssociation,
+  getEditAssociation,
+  updateAssociation,
+  toggleAssociationStatus,
+  listEvents,
+  createEvent,
+  getEditEvent,
+  updateEvent,
+  deleteEvent,
+  getEventRegistrations,
+  listUsers,
+  updateUserRole,
+  deleteUser,
+} from '../controllers/adminController';
+import { isAdmin, isAdminOrResponsable } from '../middlewares/authMiddleware';
+
+const router = Router();
+
+// Toutes les routes /admin nécessitent d'être admin ou responsable associatif
+router.use(isAdminOrResponsable);
+
+router.get('/', getDashboard);
+
+// Associations
+router.get('/associations', listAssociations);
+router.post('/associations', isAdmin, createAssociation);
+router.get('/associations/:id/edit', getEditAssociation);
+router.post('/associations/:id/edit', updateAssociation);
+router.post('/associations/:id/toggle', isAdmin, toggleAssociationStatus);
+
+// Événements
+router.get('/evenements', listEvents);
+router.post('/evenements', createEvent);
+router.get('/evenements/:id/edit', getEditEvent);
+router.post('/evenements/:id/edit', updateEvent);
+router.post('/evenements/:id/delete', deleteEvent);
+router.get('/evenements/:id/inscrits', getEventRegistrations);
+
+// Utilisateurs (Admin uniquement)
+router.get('/utilisateurs', isAdmin, listUsers);
+router.post('/utilisateurs/:id/role', isAdmin, updateUserRole);
+router.post('/utilisateurs/:id/delete', isAdmin, deleteUser);
+
+export default router;

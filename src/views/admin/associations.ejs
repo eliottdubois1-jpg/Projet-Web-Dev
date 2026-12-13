@@ -1,0 +1,76 @@
+<%- include('partials/adminHeader') %>
+<h1 style="margin-bottom:1.25rem;">Gestion des associations</h1>
+
+<% if (currentUser.role === 'admin' || editingAssoc) { %>
+  <div class="form-box">
+    <h3 style="margin-bottom:1rem;"><%= editingAssoc ? "Modifier l'association" : "Créer une association" %></h3>
+    <form action="<%= editingAssoc ? '/admin/associations/' + editingAssoc._id + '/edit' : '/admin/associations' %>" method="POST">
+      <div class="form-group">
+        <label>Nom de l'association</label>
+        <input type="text" name="nom" required value="<%= editingAssoc ? editingAssoc.nom : '' %>">
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea name="description" rows="3" required><%= editingAssoc ? editingAssoc.description : '' %></textarea>
+      </div>
+      <div class="form-group">
+        <label>Email de contact</label>
+        <input type="email" name="contact" required value="<%= editingAssoc ? editingAssoc.contact : '' %>">
+      </div>
+      <div class="form-group">
+        <label>URL du logo (optionnel)</label>
+        <input type="text" name="logo" value="<%= editingAssoc ? editingAssoc.logo : '' %>">
+      </div>
+      <% if (currentUser.role === 'admin') { %>
+        <div class="form-group">
+          <label>Statut</label>
+          <select name="statut">
+            <option value="active" <%= !editingAssoc || editingAssoc.statut === 'active' ? 'selected' : '' %>>Active</option>
+            <option value="inactive" <%= editingAssoc && editingAssoc.statut === 'inactive' ? 'selected' : '' %>>Inactive</option>
+          </select>
+        </div>
+      <% } %>
+      <button type="submit" class="btn"><%= editingAssoc ? 'Enregistrer les modifications' : 'Créer' %></button>
+      <% if (editingAssoc) { %>
+        <a href="/admin/associations" class="btn btn-secondary">Annuler</a>
+      <% } %>
+    </form>
+  </div>
+<% } %>
+
+<table>
+  <thead>
+    <tr>
+      <th>Nom</th>
+      <th>Contact</th>
+      <th>Statut</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% associations.forEach(assoc => { %>
+      <tr>
+        <td><strong><%= assoc.nom %></strong></td>
+        <td><%= assoc.contact %></td>
+        <td>
+          <% if (assoc.statut === 'active') { %>
+            <span class="badge badge-success">Active</span>
+          <% } else { %>
+            <span class="badge badge-danger">Inactive</span>
+          <% } %>
+        </td>
+        <td class="actions">
+          <a href="/admin/associations/<%= assoc._id %>/edit" class="btn btn-sm">Modifier</a>
+          <% if (currentUser.role === 'admin') { %>
+            <form action="/admin/associations/<%= assoc._id %>/toggle" method="POST" style="display:inline;">
+              <button type="submit" class="btn btn-sm btn-secondary">
+                <%= assoc.statut === 'active' ? 'Désactiver' : 'Activer' %>
+              </button>
+            </form>
+          <% } %>
+        </td>
+      </tr>
+    <% }) %>
+  </tbody>
+</table>
+<%- include('../partials/footer') %>

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <nav class="navbar admin-nav">
+    <a href="/admin" class="brand">Back-Office — Gestion</a>
+    <div class="nav-links">
+      <a href="/admin">Tableau de bord</a>
+      <a href="/admin/associations">Associations</a>
+      <a href="/admin/evenements">Événements</a>
+      <% if (currentUser && currentUser.role === 'admin') { %>
+        <a href="/admin/utilisateurs">Utilisateurs</a>
+      <% } %>
+      <a href="/" style="color:#93c5fd;">Voir le site public</a>
+      <form action="/auth/logout" method="POST" style="display:inline;">
+        <button type="submit" class="btn btn-sm btn-secondary">Déconnexion</button>
+      </form>
+    </div>
+  </nav>
+  <main class="container">

@@ -1,0 +1,33 @@
+<%- include('../partials/header') %>
+<a href="/evenements" style="display:inline-block; margin-bottom:1rem;">&larr; Retour aux événements</a>
+
+<% if (message) { %><div class="alert alert-success"><%= message %></div><% } %>
+<% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+
+<div class="card">
+  <span class="badge"><%= event.categorie %></span>
+  <h1 style="margin:0.6rem 0;"><%= event.titre %></h1>
+  <p class="meta">
+    Organisé par <strong><%= event.association ? event.association.nom : 'N/A' %></strong><br>
+    Date : <%= new Date(event.date).toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'short' }) %><br>
+    Lieu : <%= event.lieu %><br>
+    Places : <strong><%= confirmedCount %> / <%= event.capacite %></strong> (<%= remainingSeats %> restante(s))
+  </p>
+  <p style="margin:1.2rem 0;"><%= event.description %></p>
+
+  <% if (!currentUser) { %>
+    <a href="/auth/login" class="btn">Connectez-vous pour vous inscrire</a>
+  <% } else if (userRegistration && userRegistration.statut === 'confirmee') { %>
+    <p style="margin-bottom:0.75rem;"><span class="badge badge-success">Vous êtes inscrit à cet événement</span></p>
+    <form action="/evenements/<%= event._id %>/annuler" method="POST">
+      <button type="submit" class="btn btn-danger">Annuler mon inscription</button>
+    </form>
+  <% } else if (remainingSeats === 0) { %>
+    <span class="badge badge-danger">Événement complet</span>
+  <% } else { %>
+    <form action="/evenements/<%= event._id %>/inscrire" method="POST">
+      <button type="submit" class="btn">S'inscrire à cet événement</button>
+    </form>
+  <% } %>
+</div>
+<%- include('../partials/footer') %>

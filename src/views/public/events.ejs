@@ -1,0 +1,39 @@
+<%- include('../partials/header') %>
+<h1 style="margin-bottom:1rem;">Événements</h1>
+
+<form action="/evenements" method="GET" class="filter-bar">
+  <input type="text" name="q" placeholder="Rechercher un titre, lieu..." value="<%= filters.q %>">
+  <select name="categorie">
+    <option value="">Toutes les catégories</option>
+    <% categories.forEach(cat => { %>
+      <option value="<%= cat %>" <%= filters.categorie === cat ? 'selected' : '' %>><%= cat %></option>
+    <% }) %>
+  </select>
+  <select name="association">
+    <option value="">Toutes les associations</option>
+    <% associations.forEach(assoc => { %>
+      <option value="<%= assoc._id %>" <%= String(filters.association) === String(assoc._id) ? 'selected' : '' %>><%= assoc.nom %></option>
+    <% }) %>
+  </select>
+  <button type="submit" class="btn">Filtrer</button>
+  <a href="/evenements" class="btn btn-secondary">Réinitialiser</a>
+</form>
+
+<div class="grid">
+  <% if (events.length === 0) { %>
+    <p class="meta">Aucun événement ne correspond à votre recherche.</p>
+  <% } %>
+  <% events.forEach(event => { %>
+    <div class="card">
+      <span class="badge"><%= event.categorie %></span>
+      <h3 style="margin-top:0.5rem;"><%= event.titre %></h3>
+      <p class="meta">
+        Date : <%= new Date(event.date).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }) %><br>
+        Lieu : <%= event.lieu %><br>
+        Association : <strong><%= event.association ? event.association.nom : 'N/A' %></strong>
+      </p>
+      <a href="/evenements/<%= event._id %>" class="btn btn-sm">Consulter la fiche</a>
+    </div>
+  <% }) %>
+</div>
+<%- include('../partials/footer') %>

@@ -1,0 +1,52 @@
+<%- include('../partials/header') %>
+<h1 style="margin-bottom:1.25rem;">Mes inscriptions</h1>
+
+<% if (registrations.length === 0) { %>
+  <div class="card">
+    <p class="meta">Vous n'êtes inscrit à aucun événement pour l'instant.</p>
+    <a href="/evenements" class="btn btn-sm">Découvrir les événements</a>
+  </div>
+<% } else { %>
+  <table>
+    <thead>
+      <tr>
+        <th>Événement</th>
+        <th>Date</th>
+        <th>Lieu</th>
+        <th>Statut</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% registrations.forEach(reg => { %>
+        <% if (reg.evenement) { %>
+          <tr>
+            <td><a href="/evenements/<%= reg.evenement._id %>"><strong><%= reg.evenement.titre %></strong></a></td>
+            <td><%= new Date(reg.evenement.date).toLocaleDateString('fr-FR') %></td>
+            <td><%= reg.evenement.lieu %></td>
+            <td>
+              <% if (reg.statut === 'confirmee') { %>
+                <span class="badge badge-success">Confirmée</span>
+              <% } else { %>
+                <span class="badge badge-danger">Annulée</span>
+              <% } %>
+            </td>
+            <td>
+              <% if (reg.statut === 'confirmee') { %>
+                <form action="/evenements/<%= reg.evenement._id %>/annuler" method="POST" style="display:inline;">
+                  <input type="hidden" name="redirect" value="/mes-inscriptions">
+                  <button type="submit" class="btn btn-sm btn-danger">Annuler</button>
+                </form>
+              <% } else { %>
+                <form action="/evenements/<%= reg.evenement._id %>/inscrire" method="POST" style="display:inline;">
+                  <button type="submit" class="btn btn-sm">Se réinscrire</button>
+                </form>
+              <% } %>
+            </td>
+          </tr>
+        <% } %>
+      <% }) %>
+    </tbody>
+  </table>
+<% } %>
+<%- include('../partials/footer') %>

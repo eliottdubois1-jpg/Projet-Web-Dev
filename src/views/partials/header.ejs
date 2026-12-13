@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="/" class="brand">Vie Associative</a>
+    <div class="nav-links">
+      <a href="/associations">Associations</a>
+      <a href="/evenements">Événements</a>
+      <% if (currentUser) { %>
+        <a href="/mes-inscriptions">Mes inscriptions</a>
+        <% if (currentUser.role === 'admin' || currentUser.role === 'responsable') { %>
+          <a href="/admin">Back-Office</a>
+        <% } %>
+        <span style="color:#94a3b8; font-size:0.9rem;">(<%= currentUser.prenom %>)</span>
+        <form action="/auth/logout" method="POST" style="display:inline;">
+          <button type="submit" class="btn btn-sm btn-secondary">Déconnexion</button>
+        </form>
+      <% } else { %>
+        <a href="/auth/login">Connexion</a>
+        <a href="/auth/register" class="btn btn-sm">Inscription</a>
+      <% } %>
+    </div>
+  </nav>
+  <main class="container">
