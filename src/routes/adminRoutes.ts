@@ -19,7 +19,7 @@ import {
   deleteUser,
 } from '../controllers/adminController';
 import { isAdmin, isAdminOrResponsable } from '../middlewares/authMiddleware';
-import { uploadEventImages } from '../middlewares/uploadMiddleware';
+import { uploadEventImages, uploadAssociationLogo } from '../middlewares/uploadMiddleware';
 
 const router = Router();
 
@@ -30,9 +30,9 @@ router.get('/', getDashboard);
 
 // Associations
 router.get('/associations', listAssociations);
-router.post('/associations', isAdmin, createAssociation);
+router.post('/associations', isAdmin, uploadAssociationLogo, createAssociation);
 router.get('/associations/:id/edit', getEditAssociation);
-router.post('/associations/:id/edit', updateAssociation);
+router.post('/associations/:id/edit', uploadAssociationLogo, updateAssociation);
 router.post('/associations/:id/toggle', isAdmin, toggleAssociationStatus);
 
 // Événements

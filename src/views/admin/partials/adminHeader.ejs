@@ -7,19 +7,93 @@
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
-  <nav class="navbar admin-nav">
-    <a href="/admin" class="brand">Back-Office — Gestion</a>
-    <div class="nav-links">
-      <a href="/admin">Tableau de bord</a>
-      <a href="/admin/associations">Associations</a>
-      <a href="/admin/evenements">Événements</a>
-      <% if (currentUser && currentUser.role === 'admin') { %>
-        <a href="/admin/utilisateurs">Utilisateurs</a>
-      <% } %>
-      <a href="/" style="color:#93c5fd;">Voir le site public</a>
-      <form action="/auth/logout" method="POST" style="display:inline;">
-        <button type="submit" class="btn btn-sm btn-secondary">Déconnexion</button>
-      </form>
+  <% const path = typeof currentPath === 'string' ? currentPath : ''; %>
+  <header class="navbar admin-nav">
+    <div class="navbar-inner">
+      <a href="/admin" class="brand">
+        <span class="brand-logo admin-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </span>
+        <span class="brand-text">Back-Office</span>
+        <span class="brand-tag"><%= currentUser && currentUser.role === 'admin' ? 'Admin' : 'Responsable' %></span>
+      </a>
+
+      <nav class="nav-tabs" aria-label="Navigation administration">
+        <a href="/admin" class="nav-tab <%= path === '/admin' ? 'active' : '' %>">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="7" height="9" x="3" y="3" rx="1"/>
+            <rect width="7" height="5" x="14" y="3" rx="1"/>
+            <rect width="7" height="9" x="14" y="12" rx="1"/>
+            <rect width="7" height="5" x="3" y="16" rx="1"/>
+          </svg>
+          <span>Tableau de bord</span>
+        </a>
+        <a href="/admin/associations" class="nav-tab <%= path.startsWith('/admin/associations') ? 'active' : '' %>">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 21h18"/>
+            <path d="M5 21V7l8-4v18"/>
+            <path d="M19 21V11l-6-4"/>
+          </svg>
+          <span>Associations</span>
+        </a>
+        <a href="/admin/evenements" class="nav-tab <%= path.startsWith('/admin/evenements') ? 'active' : '' %>">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/>
+            <line x1="16" x2="16" y1="2" y2="6"/>
+            <line x1="8" x2="8" y1="2" y2="6"/>
+            <line x1="3" x2="21" y1="10" y2="10"/>
+          </svg>
+          <span>Événements</span>
+        </a>
+        <% if (currentUser && currentUser.role === 'admin') { %>
+          <a href="/admin/utilisateurs" class="nav-tab <%= path.startsWith('/admin/utilisateurs') ? 'active' : '' %>">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+            <span>Utilisateurs</span>
+          </a>
+        <% } %>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="/" class="nav-switch-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="2" x2="22" y1="12" y2="12"/>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+          </svg>
+          <span>Site public</span>
+        </a>
+
+        <% if (currentUser) { %>
+          <a href="/profil" class="nav-user-pill">
+            <% if (currentUser.photoProfil) { %>
+              <img src="<%= currentUser.photoProfil %>" alt="Avatar" class="avatar-xs">
+            <% } else { %>
+              <span class="avatar-xs avatar-placeholder">
+                <%= (currentUser.prenom ? currentUser.prenom[0] : '') + (currentUser.nom ? currentUser.nom[0] : '') %>
+              </span>
+            <% } %>
+            <span><%= currentUser.prenom %></span>
+          </a>
+        <% } %>
+
+        <form action="/auth/logout" method="POST" style="display:inline;">
+          <button type="submit" class="nav-logout-btn" title="Se déconnecter">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" x2="9" y1="12" y2="12"/>
+            </svg>
+            <span>Déconnexion</span>
+          </button>
+        </form>
+      </div>
     </div>
-  </nav>
+  </header>
   <main class="container">

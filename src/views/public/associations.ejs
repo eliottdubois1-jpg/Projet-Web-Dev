@@ -5,10 +5,28 @@
     <p class="meta">Aucune association active pour le moment.</p>
   <% } %>
   <% associations.forEach(assoc => { %>
+    <% const hasValidLogo = assoc.logo && (assoc.logo.startsWith('http://') || assoc.logo.startsWith('https://') || assoc.logo.startsWith('/')); %>
     <div class="card">
-      <h3><%= assoc.nom %></h3>
-      <p style="margin:0.6rem 0; color:#475569;"><%= assoc.description %></p>
-      <p class="meta">Contact : <strong><%= assoc.contact %></strong></p>
+      <div class="assoc-header">
+        <% if (hasValidLogo) { %>
+          <img
+            src="<%= assoc.logo %>"
+            alt="Logo <%= assoc.nom %>"
+            class="assoc-logo"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';"
+          >
+          <span class="assoc-logo assoc-logo-placeholder" style="display:none;">
+            <%= assoc.nom.slice(0, 2).toUpperCase() %>
+          </span>
+        <% } else { %>
+          <span class="assoc-logo assoc-logo-placeholder">
+            <%= assoc.nom.slice(0, 2).toUpperCase() %>
+          </span>
+        <% } %>
+        <h3><%= assoc.nom %></h3>
+      </div>
+      <p style="margin:0.75rem 0; color:#475569;"><%= assoc.description %></p>
+      <p class="meta">Contact : <a href="mailto:<%= assoc.contact %>"><strong><%= assoc.contact %></strong></a></p>
       <a href="/evenements?association=<%= assoc._id %>" class="btn btn-sm">Voir ses événements</a>
     </div>
   <% }) %>

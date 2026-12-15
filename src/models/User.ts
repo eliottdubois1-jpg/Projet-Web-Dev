@@ -8,6 +8,9 @@ export interface IUser extends Document {
   role: 'etudiant' | 'responsable' | 'admin';
   association?: mongoose.Types.ObjectId | null;
   actif: boolean;
+  photoProfil: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpires?: Date | null;
 }
 
 const userSchema = new Schema<IUser>(
@@ -30,8 +33,31 @@ const userSchema = new Schema<IUser>(
       type: Boolean,
       default: true,
     },
+    photoProfil: {
+      type: String,
+      default: '',
+    },
+    resetPasswordToken: {
+      type: String,
+      default: null,
+    },
+    resetPasswordExpires: {
+      type: Date,
+      default: null,
+    },
   },
   { timestamps: true }
 );
+
+userSchema.pre('save', function (next) {
+  if (this.role === 'responsable' && !this.association) {
+    next(new Error('Un responsable doit être rattaché à une association.'));
+    return;
+  }
+  if (this.role !== 'responsable') {
+    this.association = null;
+  }
+  next();
+});
 
 export const User = mongoose.model<IUser>('User', userSchema);

@@ -36,7 +36,7 @@
         <th>Utilisateur</th>
         <th>Statut</th>
         <th>Inscriptions</th>
-        <th>Rôle & Association</th>
+        <th>Identité, Rôle & Association</th>
         <th>Actions</th>
       </tr>
     </thead>
@@ -51,8 +51,19 @@
         <% const regCount = registrationCounts[String(u._id)] || 0; %>
         <tr>
           <td>
-            <strong><%= u.prenom %> <%= u.nom %></strong><br>
-            <span class="meta"><%= u.email %></span>
+            <div style="display:flex; align-items:center; gap:0.65rem;">
+              <% if (u.photoProfil) { %>
+                <img src="<%= u.photoProfil %>" alt="Avatar" class="avatar-sm">
+              <% } else { %>
+                <span class="avatar-sm avatar-placeholder">
+                  <%= (u.prenom ? u.prenom[0] : '') + (u.nom ? u.nom[0] : '') %>
+                </span>
+              <% } %>
+              <div>
+                <strong><%= u.prenom %> <%= u.nom %></strong><br>
+                <span class="meta"><%= u.email %></span>
+              </div>
+            </div>
           </td>
           <td>
             <% if (isActif) { %>
@@ -67,19 +78,21 @@
             </a>
           </td>
           <td>
-            <form action="/admin/utilisateurs/<%= u._id %>/role" method="POST" class="actions">
-              <select name="role" style="padding:0.35rem; border-radius:6px; border:1px solid #cbd5e1;">
+            <form action="/admin/utilisateurs/<%= u._id %>/role" method="POST" class="actions user-role-form">
+              <input type="text" name="prenom" value="<%= u.prenom %>" required placeholder="Prénom" style="width:110px; padding:0.35rem 0.5rem; border-radius:6px; border:1px solid #cbd5e1;">
+              <input type="text" name="nom" value="<%= u.nom %>" required placeholder="Nom" style="width:110px; padding:0.35rem 0.5rem; border-radius:6px; border:1px solid #cbd5e1;">
+              <select name="role" class="role-select" style="padding:0.35rem; border-radius:6px; border:1px solid #cbd5e1;">
                 <option value="etudiant" <%= u.role === 'etudiant' ? 'selected' : '' %>>Étudiant</option>
                 <option value="responsable" <%= u.role === 'responsable' ? 'selected' : '' %>>Responsable</option>
                 <option value="admin" <%= u.role === 'admin' ? 'selected' : '' %>>Administrateur</option>
               </select>
-              <select name="association" style="padding:0.35rem; border-radius:6px; border:1px solid #cbd5e1;">
-                <option value="">Aucune association</option>
+              <select name="association" class="assoc-select" <%= u.role === 'responsable' ? 'required' : 'disabled' %> style="padding:0.35rem; border-radius:6px; border:1px solid #cbd5e1;">
+                <option value=""><%= u.role === 'responsable' ? '-- Choisir une association --' : 'Aucune association' %></option>
                 <% associations.forEach(a => { %>
                   <option value="<%= a._id %>" <%= u.association && String(u.association._id) === String(a._id) ? 'selected' : '' %>><%= a.nom %></option>
                 <% }) %>
               </select>
-              <button type="submit" class="btn btn-sm">Mettre à jour</button>
+              <button type="submit" class="btn btn-sm">Enregistrer</button>
             </form>
           </td>
           <td>
@@ -103,4 +116,26 @@
     </tbody>
   </table>
 </div>
+
+<script>
+  document.querySelectorAll('.user-role-form').forEach((form) => {
+    const roleSelect = form.querySelector('.role-select');
+    const assocSelect = form.querySelector('.assoc-select');
+    const emptyOption = assocSelect.querySelector('option[value=""]');
+
+    const syncAssociationField = () => {
+      const isResp = roleSelect.value === 'responsable';
+      assocSelect.required = isResp;
+      assocSelect.disabled = !isResp;
+      if (!isResp) {
+        assocSelect.value = '';
+        emptyOption.textContent = 'Aucune association';
+      } else {
+        emptyOption.textContent = '-- Choisir une association --';
+      }
+    };
+
+    roleSelect.addEventListener('change', syncAssociationField);
+  });
+</script>
 <%- include('../partials/footer') %>

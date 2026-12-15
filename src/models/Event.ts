@@ -8,6 +8,7 @@ export interface IEvent extends Document {
   capacite: number;
   categorie: string;
   association: mongoose.Types.ObjectId;
+  creePar?: mongoose.Types.ObjectId | null;
   publie: boolean;
   images: string[];
 }
@@ -24,6 +25,11 @@ const eventSchema = new Schema<IEvent>(
       type: Schema.Types.ObjectId,
       ref: 'Association',
       required: true,
+    },
+    creePar: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
     },
     publie: { type: Boolean, default: true },
     images: { type: [String], default: [] },

@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { User } from '../models/User';
 
 export const attachUserToLocals = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  res.locals.currentPath = req.path;
   if (!req.session.user) {
     res.locals.currentUser = null;
     next();
@@ -9,7 +10,9 @@ export const attachUserToLocals = async (req: Request, res: Response, next: Next
   }
 
   try {
-    const dbUser = await User.findById(req.session.user.id).select('actif role association nom prenom email').lean();
+    const dbUser = await User.findById(req.session.user.id)
+      .select('actif role association nom prenom email photoProfil')
+      .lean();
     if (!dbUser || dbUser.actif === false) {
       delete req.session.user;
       res.locals.currentUser = null;
@@ -22,6 +25,7 @@ export const attachUserToLocals = async (req: Request, res: Response, next: Next
     req.session.user.nom = dbUser.nom;
     req.session.user.prenom = dbUser.prenom;
     req.session.user.email = dbUser.email;
+    req.session.user.photoProfil = dbUser.photoProfil || '';
     res.locals.currentUser = req.session.user;
   } catch (error) {
     console.error(error);

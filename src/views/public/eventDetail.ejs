@@ -7,8 +7,16 @@
 <div class="card">
   <span class="badge"><%= event.categorie %></span>
   <h1 style="margin:0.6rem 0;"><%= event.titre %></h1>
+  <% const assocLogo = event.association && event.association.logo && (event.association.logo.startsWith('http://') || event.association.logo.startsWith('https://') || event.association.logo.startsWith('/')) ? event.association.logo : ''; %>
+  <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.4rem;">
+    <% if (assocLogo) { %>
+      <img src="<%= assocLogo %>" alt="Logo" class="avatar-xs" style="border-radius:8px;" onerror="this.style.display='none';">
+    <% } %>
+    <span class="meta" style="margin-bottom:0;">
+      Organisé par <strong><%= event.association ? event.association.nom : 'N/A' %></strong>
+    </span>
+  </div>
   <p class="meta">
-    Organisé par <strong><%= event.association ? event.association.nom : 'N/A' %></strong><br>
     Date : <%= new Date(event.date).toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'short' }) %><br>
     Lieu : <%= event.lieu %><br>
     Places : <strong><%= confirmedCount %> / <%= event.capacite %></strong> (<%= remainingSeats %> restante(s))
@@ -48,7 +56,16 @@
     <% } else { %>
       <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
         <% otherParticipants.forEach(p => { %>
-          <span class="badge"><%= p.prenom %> <%= p.nom %></span>
+          <span class="participant-chip">
+            <% if (p.photoProfil) { %>
+              <img src="<%= p.photoProfil %>" alt="Avatar" class="avatar-xs">
+            <% } else { %>
+              <span class="avatar-xs avatar-placeholder">
+                <%= (p.prenom ? p.prenom[0] : '') + (p.nom ? p.nom[0] : '') %>
+              </span>
+            <% } %>
+            <span><%= p.prenom %> <%= p.nom %></span>
+          </span>
         <% }) %>
       </div>
     <% } %>

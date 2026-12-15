@@ -1,0 +1,50 @@
+<%- include('../partials/header') %>
+<h1 style="margin-bottom:1.25rem;">Mon profil</h1>
+
+<% if (message) { %><div class="alert alert-success"><%= message %></div><% } %>
+<% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+
+<div class="card" style="margin-bottom:1.5rem;">
+  <div style="display:flex; align-items:center; gap:1.25rem; flex-wrap:wrap; margin-bottom:1.25rem;">
+    <% if (user.photoProfil) { %>
+      <img src="<%= user.photoProfil %>" alt="Photo de profil" class="avatar-lg">
+    <% } else { %>
+      <div class="avatar-lg avatar-placeholder">
+        <%= (user.prenom ? user.prenom[0] : '') + (user.nom ? user.nom[0] : '') %>
+      </div>
+    <% } %>
+    <div>
+      <h2 style="margin-bottom:0.2rem;"><%= user.prenom %> <%= user.nom %></h2>
+      <p class="meta" style="margin-bottom:0.35rem;"><%= user.email %></p>
+      <span class="badge"><%= user.role %></span>
+    </div>
+  </div>
+
+  <hr style="margin:1.25rem 0; border:none; border-top:1px solid var(--border);">
+
+  <h3 style="margin-bottom:0.75rem;">Photo de profil</h3>
+  <form action="/profil/photo" method="POST" enctype="multipart/form-data" style="margin-bottom:0.75rem;">
+    <div class="form-group">
+      <input type="file" name="photoProfil" accept="image/*" required>
+      <p class="meta" style="margin-top:0.25rem;">Formats acceptés : JPG, PNG, WebP ou GIF (3 Mo max).</p>
+    </div>
+    <button type="submit" class="btn btn-sm">Mettre à jour la photo</button>
+  </form>
+
+  <% if (user.photoProfil) { %>
+    <form action="/profil/photo/supprimer" method="POST">
+      <button type="submit" class="btn btn-sm btn-secondary">Supprimer la photo actuelle</button>
+    </form>
+  <% } %>
+</div>
+
+<div class="card" style="border-color:#fca5a5;">
+  <h3 style="color:var(--danger); margin-bottom:0.5rem;">Zone de danger</h3>
+  <p class="meta" style="margin-bottom:1rem;">
+    La suppression de votre compte est définitive : vos informations et vos inscriptions aux événements seront effacées.
+  </p>
+  <form action="/profil/supprimer" method="POST" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer définitivement votre compte ? Cette action est irréversible.');">
+    <button type="submit" class="btn btn-danger">Supprimer mon compte</button>
+  </form>
+</div>
+<%- include('../partials/footer') %>

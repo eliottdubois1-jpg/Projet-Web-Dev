@@ -3,7 +3,11 @@ import { Association } from '../models/Association';
 import { Event } from '../models/Event';
 import { Registration } from '../models/Registration';
 import { User } from '../models/User';
-import { deleteLocalEventImage } from '../middlewares/uploadMiddleware';
+import {
+  deleteLocalEventImage,
+  deleteLocalAvatar,
+  deleteLocalAssocLogo,
+} from '../middlewares/uploadMiddleware';
 
 // Tableau de bord Back-Office
 export const getDashboard = async (req: Request, res: Response): Promise<void> => {
@@ -47,10 +51,28 @@ export const listAssociations = async (req: Request, res: Response): Promise<voi
   });
 };
 
+const sanitizeLogoUrl = (raw?: string): string => {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('/')) {
+    return trimmed;
+  }
+  return '';
+};
+
 export const createAssociation = async (req: Request, res: Response): Promise<void> => {
   try {
     const { nom, description, contact, logo, statut } = req.body;
-    await Association.create({ nom, description, contact, logo: logo || '', statut: statut || 'active' });
+    const logoValue = req.file
+      ? `/uploads/associations/${req.file.filename}`
+      : sanitizeLogoUrl(logo);
+    await Association.create({
+      nom,
+      description,
+      contact,
+      logo: logoValue,
+      statut: statut || 'active',
+    });
     res.redirect('/admin/associations');
   } catch (error) {
     console.error(error);
@@ -83,8 +105,22 @@ export const updateAssociation = async (req: Request, res: Response): Promise<vo
     return;
   }
 
+  const existing = await Association.findById(req.params.id);
+  if (!existing) {
+    res.redirect('/admin/associations');
+    return;
+  }
+
   const { nom, description, contact, logo, statut } = req.body;
-  const updateData: Record<string, unknown> = { nom, description, contact, logo: logo || '' };
+  let logoValue = sanitizeLogoUrl(logo);
+  if (req.file) {
+    deleteLocalAssocLogo(existing.logo);
+    logoValue = `/uploads/associations/${req.file.filename}`;
+  } else if (logoValue !== existing.logo) {
+    deleteLocalAssocLogo(existing.logo);
+  }
+
+  const updateData: Record<string, unknown> = { nom, description, contact, logo: logoValue };
   if (user.role === 'admin' && statut) {
     updateData.statut = statut;
   }
@@ -144,6 +180,7 @@ export const createEvent = async (req: Request, res: Response): Promise<void> =>
       capacite: Number(capacite),
       categorie,
       association: assocId,
+      creePar: user.id,
       publie: publie === 'on',
       images: uploadedImages,
     });
@@ -338,26 +375,48 @@ export const listUsers = async (req: Request, res: Response): Promise<void> => {
 
 export const updateUserRole = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { role, association } = req.body;
+    const { prenom, nom, role, association } = req.body;
+    const trimmedPrenom = String(prenom || '').trim();
+    const trimmedNom = String(nom || '').trim();
+
+    if (!trimmedPrenom || !trimmedNom) {
+      res.redirect('/admin/utilisateurs?error=' + encodeURIComponent('Le prénom et le nom sont obligatoires.'));
+      return;
+    }
+
+    if (role === 'responsable') {
+      const assocId = String(association || '').trim();
+      const assocExists = assocId ? await Association.exists({ _id: assocId }) : null;
+      if (!assocId || !assocExists) {
+        res.redirect(
+          '/admin/utilisateurs?error=' +
+            encodeURIComponent('Un responsable doit obligatoirement être rattaché à une association.')
+        );
+        return;
+      }
+    }
+
     await User.findByIdAndUpdate(
       req.params.id,
       {
+        prenom: trimmedPrenom,
+        nom: trimmedNom,
         role,
-        association: role === 'responsable' && association ? association : null,
+        association: role === 'responsable' ? association : null,
       },
       { runValidators: true }
     );
-    res.redirect('/admin/utilisateurs?message=Droits mis à jour.');
+    res.redirect('/admin/utilisateurs?message=' + encodeURIComponent('Utilisateur mis à jour.'));
   } catch (err) {
     console.error(err);
-    res.redirect('/admin/utilisateurs?error=Impossible de mettre à jour cet utilisateur.');
+    res.redirect('/admin/utilisateurs?error=' + encodeURIComponent('Impossible de mettre à jour cet utilisateur.'));
   }
 };
 
 export const toggleUserStatus = async (req: Request, res: Response): Promise<void> => {
   try {
     if (req.session.user!.id === req.params.id) {
-      res.redirect('/admin/utilisateurs?error=Vous ne pouvez pas désactiver votre propre compte.');
+      res.redirect('/admin/utilisateurs?error=' + encodeURIComponent('Vous ne pouvez pas désactiver votre propre compte.'));
       return;
     }
 
@@ -370,7 +429,16 @@ export const toggleUserStatus = async (req: Request, res: Response): Promise<voi
     user.actif = user.actif === false;
     await user.save();
 
-    const msg = user.actif ? 'Compte réactivé.' : 'Compte désactivé.';
+    if (!user.actif) {
+      await Registration.updateMany(
+        { utilisateur: user._id, statut: 'confirmee' },
+        { statut: 'annulee' }
+      );
+    }
+
+    const msg = user.actif
+      ? 'Compte réactivé.'
+      : 'Compte désactivé et désinscrit des événements.';
     res.redirect(`/admin/utilisateurs?message=${encodeURIComponent(msg)}`);
   } catch (err) {
     console.error(err);
@@ -409,6 +477,10 @@ export const deleteUser = async (req: Request, res: Response): Promise<void> => 
     if (req.session.user!.id === req.params.id) {
       res.redirect('/admin/utilisateurs?error=Vous ne pouvez pas supprimer votre propre compte.');
       return;
+    }
+    const user = await User.findById(req.params.id);
+    if (user) {
+      deleteLocalAvatar(user.photoProfil);
     }
     await Registration.deleteMany({ utilisateur: req.params.id });
     await User.findByIdAndDelete(req.params.id);

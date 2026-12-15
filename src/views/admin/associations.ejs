@@ -4,7 +4,7 @@
 <% if (currentUser.role === 'admin' || editingAssoc) { %>
   <div class="form-box">
     <h3 style="margin-bottom:1rem;"><%= editingAssoc ? "Modifier l'association" : "Créer une association" %></h3>
-    <form action="<%= editingAssoc ? '/admin/associations/' + editingAssoc._id + '/edit' : '/admin/associations' %>" method="POST">
+    <form action="<%= editingAssoc ? '/admin/associations/' + editingAssoc._id + '/edit' : '/admin/associations' %>" method="POST" enctype="multipart/form-data">
       <div class="form-group">
         <label>Nom de l'association</label>
         <input type="text" name="nom" required value="<%= editingAssoc ? editingAssoc.nom : '' %>">
@@ -18,9 +18,20 @@
         <input type="email" name="contact" required value="<%= editingAssoc ? editingAssoc.contact : '' %>">
       </div>
       <div class="form-group">
-        <label>URL du logo (optionnel)</label>
-        <input type="text" name="logo" value="<%= editingAssoc ? editingAssoc.logo : '' %>">
+        <label>Importer un logo depuis votre ordinateur (optionnel)</label>
+        <input type="file" name="logoFile" accept="image/*">
+        <p class="meta" style="margin-top:0.25rem;">JPG, PNG, WebP ou GIF (3 Mo max) — prioritaire sur l'URL ci-dessous.</p>
       </div>
+      <div class="form-group">
+        <label>Ou URL directe du logo (optionnel)</label>
+        <input type="text" name="logo" placeholder="https://exemple.com/logo.png" value="<%= editingAssoc ? editingAssoc.logo : '' %>">
+      </div>
+      <% if (editingAssoc && editingAssoc.logo) { %>
+        <div class="form-group">
+          <label>Aperçu du logo actuel</label>
+          <img src="<%= editingAssoc.logo %>" alt="Logo actuel" class="assoc-logo" onerror="this.style.display='none';">
+        </div>
+      <% } %>
       <% if (currentUser.role === 'admin') { %>
         <div class="form-group">
           <label>Statut</label>
@@ -41,7 +52,7 @@
 <table>
   <thead>
     <tr>
-      <th>Nom</th>
+      <th>Association</th>
       <th>Contact</th>
       <th>Statut</th>
       <th>Actions</th>
@@ -49,8 +60,28 @@
   </thead>
   <tbody>
     <% associations.forEach(assoc => { %>
+      <% const hasValidLogo = assoc.logo && (assoc.logo.startsWith('http://') || assoc.logo.startsWith('https://') || assoc.logo.startsWith('/')); %>
       <tr>
-        <td><strong><%= assoc.nom %></strong></td>
+        <td>
+          <div style="display:flex; align-items:center; gap:0.65rem;">
+            <% if (hasValidLogo) { %>
+              <img
+                src="<%= assoc.logo %>"
+                alt="Logo"
+                class="assoc-logo-sm"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';"
+              >
+              <span class="assoc-logo-sm assoc-logo-placeholder" style="display:none;">
+                <%= assoc.nom.slice(0, 2).toUpperCase() %>
+              </span>
+            <% } else { %>
+              <span class="assoc-logo-sm assoc-logo-placeholder">
+                <%= assoc.nom.slice(0, 2).toUpperCase() %>
+              </span>
+            <% } %>
+            <strong><%= assoc.nom %></strong>
+          </div>
+        </td>
         <td><%= assoc.contact %></td>
         <td>
           <% if (assoc.statut === 'active') { %>

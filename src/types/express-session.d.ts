@@ -9,6 +9,7 @@ declare module 'express-session' {
       email: string;
       role: 'etudiant' | 'responsable' | 'admin';
       association?: string | null;
+      photoProfil?: string;
     };
   }
 }

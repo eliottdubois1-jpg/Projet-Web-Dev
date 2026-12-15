@@ -34,9 +34,27 @@
 <h2 class="section-title">Nos associations</h2>
 <div class="grid">
   <% associations.forEach(assoc => { %>
+    <% const hasValidLogo = assoc.logo && (assoc.logo.startsWith('http://') || assoc.logo.startsWith('https://') || assoc.logo.startsWith('/')); %>
     <div class="card">
-      <h3><%= assoc.nom %></h3>
-      <p class="meta"><%= assoc.description %></p>
+      <div class="assoc-header">
+        <% if (hasValidLogo) { %>
+          <img
+            src="<%= assoc.logo %>"
+            alt="Logo <%= assoc.nom %>"
+            class="assoc-logo"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';"
+          >
+          <span class="assoc-logo assoc-logo-placeholder" style="display:none;">
+            <%= assoc.nom.slice(0, 2).toUpperCase() %>
+          </span>
+        <% } else { %>
+          <span class="assoc-logo assoc-logo-placeholder">
+            <%= assoc.nom.slice(0, 2).toUpperCase() %>
+          </span>
+        <% } %>
+        <h3><%= assoc.nom %></h3>
+      </div>
+      <p class="meta" style="margin-top:0.6rem;"><%= assoc.description %></p>
       <p style="font-size:0.88rem;">Contact : <a href="mailto:<%= assoc.contact %>"><%= assoc.contact %></a></p>
     </div>
   <% }) %>
