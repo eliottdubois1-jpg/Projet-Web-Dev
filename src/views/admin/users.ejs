@@ -1,47 +1,106 @@
 <%- include('partials/adminHeader') %>
 <h1 style="margin-bottom:1.25rem;">Gestion des utilisateurs et des droits</h1>
 
-<table>
-  <thead>
-    <tr>
-      <th>Nom</th>
-      <th>Email</th>
-      <th>Rôle & Association</th>
-      <th>Action</th>
-    </tr>
-  </thead>
-  <tbody>
-    <% users.forEach(u => { %>
+<% if (message) { %><div class="alert alert-success"><%= message %></div><% } %>
+<% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+
+<form action="/admin/utilisateurs" method="GET" class="filter-bar">
+  <input type="text" name="q" placeholder="Rechercher par nom, prénom ou email..." value="<%= filters.q %>">
+  <select name="role">
+    <option value="">Tous les rôles</option>
+    <option value="etudiant" <%= filters.role === 'etudiant' ? 'selected' : '' %>>Étudiant</option>
+    <option value="responsable" <%= filters.role === 'responsable' ? 'selected' : '' %>>Responsable</option>
+    <option value="admin" <%= filters.role === 'admin' ? 'selected' : '' %>>Administrateur</option>
+  </select>
+  <select name="statut">
+    <option value="">Tous les statuts</option>
+    <option value="actif" <%= filters.statut === 'actif' ? 'selected' : '' %>>Actifs</option>
+    <option value="inactif" <%= filters.statut === 'inactif' ? 'selected' : '' %>>Désactivés</option>
+  </select>
+  <select name="sort">
+    <option value="recent" <%= filters.sort === 'recent' ? 'selected' : '' %>>Tri : Plus récents</option>
+    <option value="ancien" <%= filters.sort === 'ancien' ? 'selected' : '' %>>Tri : Plus anciens</option>
+    <option value="nom_asc" <%= filters.sort === 'nom_asc' ? 'selected' : '' %>>Tri : Nom (A → Z)</option>
+    <option value="nom_desc" <%= filters.sort === 'nom_desc' ? 'selected' : '' %>>Tri : Nom (Z → A)</option>
+    <option value="email_asc" <%= filters.sort === 'email_asc' ? 'selected' : '' %>>Tri : Email (A → Z)</option>
+    <option value="role" <%= filters.sort === 'role' ? 'selected' : '' %>>Tri : Rôle</option>
+  </select>
+  <button type="submit" class="btn">Filtrer</button>
+  <a href="/admin/utilisateurs" class="btn btn-secondary">Réinitialiser</a>
+</form>
+
+<div style="overflow-x:auto;">
+  <table>
+    <thead>
       <tr>
-        <td><strong><%= u.prenom %> <%= u.nom %></strong></td>
-        <td><%= u.email %></td>
-        <td>
-          <form action="/admin/utilisateurs/<%= u._id %>/role" method="POST" class="actions">
-            <select name="role" style="padding:0.35rem; border-radius:6px; border:1px solid #cbd5e1;">
-              <option value="etudiant" <%= u.role === 'etudiant' ? 'selected' : '' %>>Étudiant</option>
-              <option value="responsable" <%= u.role === 'responsable' ? 'selected' : '' %>>Responsable</option>
-              <option value="admin" <%= u.role === 'admin' ? 'selected' : '' %>>Administrateur</option>
-            </select>
-            <select name="association" style="padding:0.35rem; border-radius:6px; border:1px solid #cbd5e1;">
-              <option value="">Aucune association</option>
-              <% associations.forEach(a => { %>
-                <option value="<%= a._id %>" <%= u.association && String(u.association._id) === String(a._id) ? 'selected' : '' %>><%= a.nom %></option>
-              <% }) %>
-            </select>
-            <button type="submit" class="btn btn-sm">Mettre à jour</button>
-          </form>
-        </td>
-        <td>
-          <% if (String(u._id) !== String(currentUser.id)) { %>
-            <form action="/admin/utilisateurs/<%= u._id %>/delete" method="POST" onsubmit="return confirm('Supprimer cet utilisateur ?');">
-              <button type="submit" class="btn btn-sm btn-danger">Supprimer</button>
-            </form>
-          <% } else { %>
-            <span class="meta">Vous</span>
-          <% } %>
-        </td>
+        <th>Utilisateur</th>
+        <th>Statut</th>
+        <th>Inscriptions</th>
+        <th>Rôle & Association</th>
+        <th>Actions</th>
       </tr>
-    <% }) %>
-  </tbody>
-</table>
+    </thead>
+    <tbody>
+      <% if (users.length === 0) { %>
+        <tr>
+          <td colspan="5" class="meta">Aucun utilisateur ne correspond à votre recherche.</td>
+        </tr>
+      <% } %>
+      <% users.forEach(u => { %>
+        <% const isActif = u.actif !== false; %>
+        <% const regCount = registrationCounts[String(u._id)] || 0; %>
+        <tr>
+          <td>
+            <strong><%= u.prenom %> <%= u.nom %></strong><br>
+            <span class="meta"><%= u.email %></span>
+          </td>
+          <td>
+            <% if (isActif) { %>
+              <span class="badge badge-success">Actif</span>
+            <% } else { %>
+              <span class="badge badge-danger">Désactivé</span>
+            <% } %>
+          </td>
+          <td>
+            <a href="/admin/utilisateurs/<%= u._id %>/inscriptions" class="btn btn-sm btn-secondary">
+              Voir (<%= regCount %>)
+            </a>
+          </td>
+          <td>
+            <form action="/admin/utilisateurs/<%= u._id %>/role" method="POST" class="actions">
+              <select name="role" style="padding:0.35rem; border-radius:6px; border:1px solid #cbd5e1;">
+                <option value="etudiant" <%= u.role === 'etudiant' ? 'selected' : '' %>>Étudiant</option>
+                <option value="responsable" <%= u.role === 'responsable' ? 'selected' : '' %>>Responsable</option>
+                <option value="admin" <%= u.role === 'admin' ? 'selected' : '' %>>Administrateur</option>
+              </select>
+              <select name="association" style="padding:0.35rem; border-radius:6px; border:1px solid #cbd5e1;">
+                <option value="">Aucune association</option>
+                <% associations.forEach(a => { %>
+                  <option value="<%= a._id %>" <%= u.association && String(u.association._id) === String(a._id) ? 'selected' : '' %>><%= a.nom %></option>
+                <% }) %>
+              </select>
+              <button type="submit" class="btn btn-sm">Mettre à jour</button>
+            </form>
+          </td>
+          <td>
+            <% if (String(u._id) !== String(currentUser.id)) { %>
+              <div class="actions">
+                <form action="/admin/utilisateurs/<%= u._id %>/toggle" method="POST" style="display:inline;">
+                  <button type="submit" class="btn btn-sm <%= isActif ? 'btn-secondary' : '' %>">
+                    <%= isActif ? 'Désactiver' : 'Réactiver' %>
+                  </button>
+                </form>
+                <form action="/admin/utilisateurs/<%= u._id %>/delete" method="POST" style="display:inline;" onsubmit="return confirm('Supprimer cet utilisateur ?');">
+                  <button type="submit" class="btn btn-sm btn-danger">Supprimer</button>
+                </form>
+              </div>
+            <% } else { %>
+              <span class="meta">Vous</span>
+            <% } %>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
 <%- include('../partials/footer') %>

@@ -86,6 +86,14 @@ export const postLogin = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
+    if (user.actif === false) {
+      res.render('auth/login', {
+        title: 'Connexion',
+        error: 'Votre compte a été désactivé. Contactez un administrateur.',
+      });
+      return;
+    }
+
     req.session.user = {
       id: user._id.toString(),
       nom: user.nom,
@@ -105,6 +113,49 @@ export const postLogin = async (req: Request, res: Response): Promise<void> => {
     res.render('auth/login', {
       title: 'Connexion',
       error: 'Erreur lors de la connexion.',
+    });
+  }
+};
+
+export const postDemoLogin = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { role } = req.body;
+    if (!['etudiant', 'responsable', 'admin'].includes(role)) {
+      res.render('auth/login', {
+        title: 'Connexion',
+        error: 'Rôle de démonstration invalide.',
+      });
+      return;
+    }
+
+    const user = await User.findOne({ role, actif: { $ne: false } }).sort({ createdAt: 1 });
+    if (!user) {
+      res.render('auth/login', {
+        title: 'Connexion',
+        error: 'Aucun compte actif disponible pour ce rôle.',
+      });
+      return;
+    }
+
+    req.session.user = {
+      id: user._id.toString(),
+      nom: user.nom,
+      prenom: user.prenom,
+      email: user.email,
+      role: user.role,
+      association: user.association ? user.association.toString() : null,
+    };
+
+    if (user.role === 'admin' || user.role === 'responsable') {
+      res.redirect('/admin');
+    } else {
+      res.redirect('/evenements');
+    }
+  } catch (error) {
+    console.error(error);
+    res.render('auth/login', {
+      title: 'Connexion',
+      error: 'Erreur lors de la connexion démo.',
     });
   }
 };

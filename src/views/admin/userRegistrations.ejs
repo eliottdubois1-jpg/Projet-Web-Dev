@@ -1,0 +1,62 @@
+<%- include('partials/adminHeader') %>
+<a href="/admin/utilisateurs" style="display:inline-block; margin-bottom:1rem;">&larr; Retour aux utilisateurs</a>
+
+<h1 style="margin-bottom:0.4rem;">Inscriptions de <%= targetUser.prenom %> <%= targetUser.nom %></h1>
+<p class="meta" style="margin-bottom:1.25rem;">
+  <%= targetUser.email %> —
+  <span class="badge"><%= targetUser.role %></span>
+  <% if (targetUser.actif === false) { %>
+    <span class="badge badge-danger">Désactivé</span>
+  <% } else { %>
+    <span class="badge badge-success">Actif</span>
+  <% } %>
+</p>
+
+<div style="overflow-x:auto;">
+  <table>
+    <thead>
+      <tr>
+        <th>Événement</th>
+        <th>Association</th>
+        <th>Date de l'événement</th>
+        <th>Date d'inscription</th>
+        <th>Statut</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% if (registrations.length === 0) { %>
+        <tr>
+          <td colspan="5" class="meta">Cet utilisateur n'est inscrit à aucun événement.</td>
+        </tr>
+      <% } %>
+      <% registrations.forEach(reg => { %>
+        <tr>
+          <td>
+            <% if (reg.evenement) { %>
+              <a href="/admin/evenements/<%= reg.evenement._id %>/inscrits"><strong><%= reg.evenement.titre %></strong></a>
+            <% } else { %>
+              <span class="meta">Événement supprimé</span>
+            <% } %>
+          </td>
+          <td>
+            <%= reg.evenement && reg.evenement.association ? reg.evenement.association.nom : '-' %>
+          </td>
+          <td>
+            <%= reg.evenement ? new Date(reg.evenement.date).toLocaleDateString('fr-FR', { dateStyle: 'medium' }) : '-' %>
+          </td>
+          <td>
+            <%= new Date(reg.dateInscription).toLocaleString('fr-FR') %>
+          </td>
+          <td>
+            <% if (reg.statut === 'confirmee') { %>
+              <span class="badge badge-success">Confirmée</span>
+            <% } else { %>
+              <span class="badge badge-danger">Annulée</span>
+            <% } %>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include('../partials/footer') %>

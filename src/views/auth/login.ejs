@@ -16,5 +16,32 @@
   <p style="margin-top:1rem; font-size:0.9rem;">
     Pas encore de compte ? <a href="/auth/register">Créer un compte étudiant</a>
   </p>
+
+  <hr style="margin:1.25rem 0; border:none; border-top:1px solid var(--border);">
+  <div>
+    <p style="font-size:0.88rem; font-weight:600; color:var(--muted); margin-bottom:0.65rem;">
+      Connexion rapide (Mode Démo)
+    </p>
+    <div style="display:flex; flex-direction:column; gap:0.5rem;">
+      <form action="/auth/demo" method="POST">
+        <input type="hidden" name="role" value="admin">
+        <button type="submit" class="btn btn-secondary" style="width:100%;">
+          Se connecter en Administrateur
+        </button>
+      </form>
+      <form action="/auth/demo" method="POST">
+        <input type="hidden" name="role" value="responsable">
+        <button type="submit" class="btn btn-secondary" style="width:100%;">
+          Se connecter en Responsable associatif
+        </button>
+      </form>
+      <form action="/auth/demo" method="POST">
+        <input type="hidden" name="role" value="etudiant">
+        <button type="submit" class="btn btn-secondary" style="width:100%;">
+          Se connecter en Étudiant
+        </button>
+      </form>
+    </div>
+  </div>
 </div>
 <%- include('../partials/footer') %>

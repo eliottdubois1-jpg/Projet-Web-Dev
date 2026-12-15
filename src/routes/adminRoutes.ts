@@ -14,6 +14,8 @@ import {
   getEventRegistrations,
   listUsers,
   updateUserRole,
+  toggleUserStatus,
+  getUserRegistrations,
   deleteUser,
 } from '../controllers/adminController';
 import { isAdmin, isAdminOrResponsable } from '../middlewares/authMiddleware';
@@ -43,6 +45,8 @@ router.get('/evenements/:id/inscrits', getEventRegistrations);
 // Utilisateurs (Admin uniquement)
 router.get('/utilisateurs', isAdmin, listUsers);
 router.post('/utilisateurs/:id/role', isAdmin, updateUserRole);
+router.post('/utilisateurs/:id/toggle', isAdmin, toggleUserStatus);
+router.get('/utilisateurs/:id/inscriptions', isAdmin, getUserRegistrations);
 router.post('/utilisateurs/:id/delete', isAdmin, deleteUser);
 
 export default router;

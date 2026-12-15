@@ -249,31 +249,155 @@ export const getEventRegistrations = async (req: Request, res: Response): Promis
 };
 
 // ================= UTILISATEURS (ADMIN UNIQUEMENT) =================
+const USER_SORT_OPTIONS: Record<string, Record<string, 1 | -1>> = {
+  recent: { createdAt: -1 },
+  ancien: { createdAt: 1 },
+  nom_asc: { nom: 1, prenom: 1 },
+  nom_desc: { nom: -1, prenom: -1 },
+  email_asc: { email: 1 },
+  role: { role: 1, nom: 1 },
+};
+
+const escapeRegex = (value: string): string =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 export const listUsers = async (req: Request, res: Response): Promise<void> => {
-  const users = await User.find().populate('association').sort({ createdAt: -1 });
-  const associations = await Association.find().sort({ nom: 1 });
-  res.render('admin/users', {
-    title: 'Gestion des utilisateurs',
-    users,
-    associations,
-  });
+  try {
+    const { q, role, statut, sort, message, error } = req.query;
+    const filter: Record<string, unknown> = {};
+
+    if (q && typeof q === 'string' && q.trim() !== '') {
+      const safeRegex = { $regex: escapeRegex(q.trim()), $options: 'i' };
+      filter.$or = [{ nom: safeRegex }, { prenom: safeRegex }, { email: safeRegex }];
+    }
+
+    if (role && typeof role === 'string' && ['etudiant', 'responsable', 'admin'].includes(role)) {
+      filter.role = role;
+    }
+
+    if (statut === 'actif') {
+      filter.actif = { $ne: false };
+    } else if (statut === 'inactif') {
+      filter.actif = false;
+    }
+
+    const sortKey = typeof sort === 'string' && sort in USER_SORT_OPTIONS ? sort : 'recent';
+
+    const [users, associations] = await Promise.all([
+      User.find(filter).populate('association').sort(USER_SORT_OPTIONS[sortKey]),
+      Association.find().sort({ nom: 1 }),
+    ]);
+
+    const userIds = users.map((u) => u._id);
+    const regCounts = await Registration.aggregate([
+      { $match: { utilisateur: { $in: userIds }, statut: 'confirmee' } },
+      { $group: { _id: '$utilisateur', count: { $sum: 1 } } },
+    ]);
+
+    const registrationCounts: Record<string, number> = {};
+    for (const item of regCounts) {
+      registrationCounts[item._id.toString()] = item.count;
+    }
+
+    res.render('admin/users', {
+      title: 'Gestion des utilisateurs',
+      users,
+      associations,
+      registrationCounts,
+      filters: {
+        q: typeof q === 'string' ? q : '',
+        role: typeof role === 'string' ? role : '',
+        statut: typeof statut === 'string' ? statut : '',
+        sort: sortKey,
+      },
+      message: message || null,
+      error: error || null,
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).render('error', { title: 'Erreur', message: 'Impossible de charger les utilisateurs.' });
+  }
 };
 
 export const updateUserRole = async (req: Request, res: Response): Promise<void> => {
-  const { role, association } = req.body;
-  await User.findByIdAndUpdate(req.params.id, {
-    role,
-    association: role === 'responsable' && association ? association : null,
-  });
-  res.redirect('/admin/utilisateurs');
+  try {
+    const { role, association } = req.body;
+    await User.findByIdAndUpdate(
+      req.params.id,
+      {
+        role,
+        association: role === 'responsable' && association ? association : null,
+      },
+      { runValidators: true }
+    );
+    res.redirect('/admin/utilisateurs?message=Droits mis à jour.');
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/utilisateurs?error=Impossible de mettre à jour cet utilisateur.');
+  }
+};
+
+export const toggleUserStatus = async (req: Request, res: Response): Promise<void> => {
+  try {
+    if (req.session.user!.id === req.params.id) {
+      res.redirect('/admin/utilisateurs?error=Vous ne pouvez pas désactiver votre propre compte.');
+      return;
+    }
+
+    const user = await User.findById(req.params.id);
+    if (!user) {
+      res.redirect('/admin/utilisateurs?error=Utilisateur introuvable.');
+      return;
+    }
+
+    user.actif = user.actif === false;
+    await user.save();
+
+    const msg = user.actif ? 'Compte réactivé.' : 'Compte désactivé.';
+    res.redirect(`/admin/utilisateurs?message=${encodeURIComponent(msg)}`);
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/utilisateurs?error=Erreur lors du changement de statut.');
+  }
+};
+
+export const getUserRegistrations = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const targetUser = await User.findById(req.params.id).populate('association');
+    if (!targetUser) {
+      res.redirect('/admin/utilisateurs?error=Utilisateur introuvable.');
+      return;
+    }
+
+    const registrations = await Registration.find({ utilisateur: targetUser._id })
+      .populate({
+        path: 'evenement',
+        populate: { path: 'association' },
+      })
+      .sort({ dateInscription: -1 });
+
+    res.render('admin/userRegistrations', {
+      title: `Inscriptions — ${targetUser.prenom} ${targetUser.nom}`,
+      targetUser,
+      registrations,
+    });
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/utilisateurs?error=Impossible de charger les inscriptions de cet utilisateur.');
+  }
 };
 
 export const deleteUser = async (req: Request, res: Response): Promise<void> => {
-  if (req.session.user!.id === req.params.id) {
-    res.redirect('/admin/utilisateurs');
-    return;
+  try {
+    if (req.session.user!.id === req.params.id) {
+      res.redirect('/admin/utilisateurs?error=Vous ne pouvez pas supprimer votre propre compte.');
+      return;
+    }
+    await Registration.deleteMany({ utilisateur: req.params.id });
+    await User.findByIdAndDelete(req.params.id);
+    res.redirect('/admin/utilisateurs?message=Utilisateur supprimé.');
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/utilisateurs?error=Erreur lors de la suppression.');
   }
-  await Registration.deleteMany({ utilisateur: req.params.id });
-  await User.findByIdAndDelete(req.params.id);
-  res.redirect('/admin/utilisateurs');
 };

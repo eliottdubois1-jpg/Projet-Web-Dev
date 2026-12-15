@@ -7,6 +7,7 @@ export interface IUser extends Document {
   motDePasse: string;
   role: 'etudiant' | 'responsable' | 'admin';
   association?: mongoose.Types.ObjectId | null;
+  actif: boolean;
 }
 
 const userSchema = new Schema<IUser>(
@@ -24,6 +25,10 @@ const userSchema = new Schema<IUser>(
       type: Schema.Types.ObjectId,
       ref: 'Association',
       default: null,
+    },
+    actif: {
+      type: Boolean,
+      default: true,
     },
   },
   { timestamps: true }
