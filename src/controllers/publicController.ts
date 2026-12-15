@@ -5,16 +5,28 @@ import { Registration } from '../models/Registration';
 
 export const getHome = async (req: Request, res: Response): Promise<void> => {
   try {
+    const now = new Date();
     const associations = await Association.find({ statut: 'active' }).limit(4).sort({ nom: 1 });
-    const upcomingEvents = await Event.find({ publie: true, date: { $gte: new Date() } })
+    const upcomingEvents = await Event.find({ publie: true, date: { $gte: now } })
       .populate('association')
       .sort({ date: 1 })
       .limit(6);
+
+    let registeredEventIds: string[] = [];
+    if (req.session.user && upcomingEvents.length > 0) {
+      const regs = await Registration.find({
+        utilisateur: req.session.user.id,
+        evenement: { $in: upcomingEvents.map((e) => e._id) },
+        statut: 'confirmee',
+      }).select('evenement');
+      registeredEventIds = regs.map((r) => r.evenement.toString());
+    }
 
     res.render('public/home', {
       title: 'Accueil — Vie Associative',
       associations,
       upcomingEvents,
+      registeredEventIds,
     });
   } catch (error) {
     console.error(error);
@@ -38,13 +50,15 @@ export const getAssociations = async (req: Request, res: Response): Promise<void
 export const getEvents = async (req: Request, res: Response): Promise<void> => {
   try {
     const { q, categorie, association } = req.query;
-    const filter: Record<string, unknown> = { publie: true };
+    const now = new Date();
+    const filter: Record<string, unknown> = { publie: true, date: { $gte: now } };
 
     if (q && typeof q === 'string' && q.trim() !== '') {
+      const escaped = q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       filter.$or = [
-        { titre: { $regex: q.trim(), $options: 'i' } },
-        { description: { $regex: q.trim(), $options: 'i' } },
-        { lieu: { $regex: q.trim(), $options: 'i' } },
+        { titre: { $regex: escaped, $options: 'i' } },
+        { description: { $regex: escaped, $options: 'i' } },
+        { lieu: { $regex: escaped, $options: 'i' } },
       ];
     }
     if (categorie && typeof categorie === 'string' && categorie.trim() !== '') {
@@ -56,13 +70,24 @@ export const getEvents = async (req: Request, res: Response): Promise<void> => {
 
     const events = await Event.find(filter).populate('association').sort({ date: 1 });
     const associations = await Association.find({ statut: 'active' }).sort({ nom: 1 });
-    const categories = await Event.distinct('categorie', { publie: true });
+    const categories = await Event.distinct('categorie', { publie: true, date: { $gte: now } });
+
+    let registeredEventIds: string[] = [];
+    if (req.session.user && events.length > 0) {
+      const regs = await Registration.find({
+        utilisateur: req.session.user.id,
+        evenement: { $in: events.map((e) => e._id) },
+        statut: 'confirmee',
+      }).select('evenement');
+      registeredEventIds = regs.map((r) => r.evenement.toString());
+    }
 
     res.render('public/events', {
       title: 'Événements',
       events,
       associations,
       categories,
+      registeredEventIds,
       filters: {
         q: q || '',
         categorie: categorie || '',
@@ -78,15 +103,24 @@ export const getEvents = async (req: Request, res: Response): Promise<void> => {
 export const getEventDetail = async (req: Request, res: Response): Promise<void> => {
   try {
     const event = await Event.findById(req.params.id).populate('association');
-    if (!event || !event.publie) {
-      res.status(404).render('error', { title: 'Introuvable', message: 'Événement introuvable.' });
+    if (!event || !event.publie || event.date < new Date()) {
+      res.status(404).render('error', { title: 'Introuvable', message: 'Événement introuvable ou terminé.' });
       return;
     }
 
-    const confirmedCount = await Registration.countDocuments({
+    const confirmedRegistrations = await Registration.find({
       evenement: event._id,
       statut: 'confirmee',
-    });
+    }).populate('utilisateur', 'prenom nom');
+
+    const confirmedCount = confirmedRegistrations.length;
+    const currentUserId = req.session.user?.id;
+
+    const otherParticipants = confirmedRegistrations
+      .map((reg) => reg.utilisateur as unknown as { _id: { toString(): string }; prenom: string; nom: string } | null)
+      .filter((u): u is { _id: { toString(): string }; prenom: string; nom: string } =>
+        Boolean(u && (!currentUserId || u._id.toString() !== currentUserId))
+      );
 
     let userRegistration = null;
     if (req.session.user) {
@@ -102,6 +136,7 @@ export const getEventDetail = async (req: Request, res: Response): Promise<void>
       confirmedCount,
       remainingSeats: Math.max(0, event.capacite - confirmedCount),
       userRegistration,
+      otherParticipants,
       message: req.query.message || null,
       error: req.query.error || null,
     });
@@ -117,7 +152,7 @@ export const registerToEvent = async (req: Request, res: Response): Promise<void
     const eventId = req.params.id;
 
     const event = await Event.findById(eventId);
-    if (!event || !event.publie) {
+    if (!event || !event.publie || event.date < new Date()) {
       res.redirect('/evenements');
       return;
     }

@@ -3,7 +3,7 @@
 
 <div class="form-box">
   <h3 style="margin-bottom:1rem;"><%= editingEvent ? "Modifier l'événement" : "Créer un événement" %></h3>
-  <form action="<%= editingEvent ? '/admin/evenements/' + editingEvent._id + '/edit' : '/admin/evenements' %>" method="POST">
+  <form action="<%= editingEvent ? '/admin/evenements/' + editingEvent._id + '/edit' : '/admin/evenements' %>" method="POST" enctype="multipart/form-data">
     <div class="form-group">
       <label>Titre</label>
       <input type="text" name="titre" required value="<%= editingEvent ? editingEvent.titre : '' %>">
@@ -36,6 +36,27 @@
             <option value="<%= assoc._id %>" <%= editingEvent && String(editingEvent.association) === String(assoc._id) ? 'selected' : '' %>><%= assoc.nom %></option>
           <% }) %>
         </select>
+      </div>
+    <% } %>
+    <div class="form-group">
+      <label>Images de l'événement (optionnel)</label>
+      <input type="file" name="images" accept="image/*" multiple>
+      <p class="meta" style="margin-top:0.25rem;">JPG, PNG, WebP ou GIF — jusqu'à 6 images (5 Mo max par image).</p>
+    </div>
+    <% if (editingEvent && editingEvent.images && editingEvent.images.length > 0) { %>
+      <div class="form-group">
+        <label>Images actuelles (cochez pour supprimer)</label>
+        <div class="admin-img-grid">
+          <% editingEvent.images.forEach(img => { %>
+            <label class="admin-img-item">
+              <img src="<%= img %>" alt="Image événement">
+              <span>
+                <input type="checkbox" name="removeImages" value="<%= img %>" style="width:auto;">
+                Supprimer
+              </span>
+            </label>
+          <% }) %>
+        </div>
       </div>
     <% } %>
     <div class="form-group">

@@ -15,6 +15,16 @@
   </p>
   <p style="margin:1.2rem 0;"><%= event.description %></p>
 
+  <% if (event.images && event.images.length > 0) { %>
+    <div class="event-gallery">
+      <% event.images.forEach(img => { %>
+        <a href="<%= img %>" target="_blank" rel="noopener">
+          <img src="<%= img %>" alt="<%= event.titre %>">
+        </a>
+      <% }) %>
+    </div>
+  <% } %>
+
   <% if (!currentUser) { %>
     <a href="/auth/login" class="btn">Connectez-vous pour vous inscrire</a>
   <% } else if (userRegistration && userRegistration.statut === 'confirmee') { %>
@@ -29,5 +39,19 @@
       <button type="submit" class="btn">S'inscrire à cet événement</button>
     </form>
   <% } %>
+
+  <hr style="margin:1.5rem 0; border:none; border-top:1px solid var(--border);">
+  <div>
+    <h3 style="margin-bottom:0.6rem;">Autres personnes inscrites (<%= otherParticipants.length %>)</h3>
+    <% if (otherParticipants.length === 0) { %>
+      <p class="meta">Aucune autre personne inscrite pour le moment.</p>
+    <% } else { %>
+      <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+        <% otherParticipants.forEach(p => { %>
+          <span class="badge"><%= p.prenom %> <%= p.nom %></span>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
 </div>
 <%- include('../partials/footer') %>

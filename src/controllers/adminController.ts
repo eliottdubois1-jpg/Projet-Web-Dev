@@ -3,6 +3,7 @@ import { Association } from '../models/Association';
 import { Event } from '../models/Event';
 import { Registration } from '../models/Registration';
 import { User } from '../models/User';
+import { deleteLocalEventImage } from '../middlewares/uploadMiddleware';
 
 // Tableau de bord Back-Office
 export const getDashboard = async (req: Request, res: Response): Promise<void> => {
@@ -132,6 +133,9 @@ export const createEvent = async (req: Request, res: Response): Promise<void> =>
       return;
     }
 
+    const files = (req.files as Express.Multer.File[] | undefined) || [];
+    const uploadedImages = files.map((file) => `/uploads/events/${file.filename}`);
+
     await Event.create({
       titre,
       description,
@@ -141,6 +145,7 @@ export const createEvent = async (req: Request, res: Response): Promise<void> =>
       categorie,
       association: assocId,
       publie: publie === 'on',
+      images: uploadedImages,
     });
 
     res.redirect('/admin/evenements');
@@ -190,7 +195,17 @@ export const updateEvent = async (req: Request, res: Response): Promise<void> =>
     return;
   }
 
-  const { titre, description, date, lieu, capacite, categorie, association, publie } = req.body;
+  const { titre, description, date, lieu, capacite, categorie, association, publie, removeImages } = req.body;
+  const files = (req.files as Express.Multer.File[] | undefined) || [];
+  const newImages = files.map((file) => `/uploads/events/${file.filename}`);
+
+  const imagesToRemove = new Set(
+    Array.isArray(removeImages) ? removeImages : removeImages ? [removeImages] : []
+  );
+  imagesToRemove.forEach((imgPath) => deleteLocalEventImage(imgPath));
+
+  const remainingImages = (event.images || []).filter((img) => !imagesToRemove.has(img));
+
   event.titre = titre;
   event.description = description;
   event.date = new Date(date);
@@ -198,6 +213,7 @@ export const updateEvent = async (req: Request, res: Response): Promise<void> =>
   event.capacite = Number(capacite);
   event.categorie = categorie;
   event.publie = publie === 'on';
+  event.images = [...remainingImages, ...newImages];
   if (user.role === 'admin' && association) {
     event.association = association;
   }
@@ -219,6 +235,7 @@ export const deleteEvent = async (req: Request, res: Response): Promise<void> =>
     return;
   }
 
+  (event.images || []).forEach((imgPath) => deleteLocalEventImage(imgPath));
   await Registration.deleteMany({ evenement: event._id });
   await Event.findByIdAndDelete(event._id);
   res.redirect('/admin/evenements');

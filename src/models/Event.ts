@@ -9,6 +9,7 @@ export interface IEvent extends Document {
   categorie: string;
   association: mongoose.Types.ObjectId;
   publie: boolean;
+  images: string[];
 }
 
 const eventSchema = new Schema<IEvent>(
@@ -25,6 +26,7 @@ const eventSchema = new Schema<IEvent>(
       required: true,
     },
     publie: { type: Boolean, default: true },
+    images: { type: [String], default: [] },
   },
   { timestamps: true }
 );

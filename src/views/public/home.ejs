@@ -12,7 +12,15 @@
   <% } %>
   <% upcomingEvents.forEach(event => { %>
     <div class="card">
-      <span class="badge"><%= event.categorie %></span>
+      <% if (event.images && event.images.length > 0) { %>
+        <img src="<%= event.images[0] %>" alt="<%= event.titre %>" class="event-card-img">
+      <% } %>
+      <div style="display:flex; gap:0.4rem; flex-wrap:wrap; align-items:center;">
+        <span class="badge"><%= event.categorie %></span>
+        <% if (registeredEventIds && registeredEventIds.includes(String(event._id))) { %>
+          <span class="badge badge-success">Inscrit</span>
+        <% } %>
+      </div>
       <h3 style="margin-top:0.5rem;"><%= event.titre %></h3>
       <p class="meta">
         <%= new Date(event.date).toLocaleDateString('fr-FR', { dateStyle: 'long' }) %> — <%= event.lieu %><br>
